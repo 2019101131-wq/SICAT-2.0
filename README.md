@@ -1,4 +1,4 @@
-# 🌾 TRITICUM HMI — Sistema de Control de Acondicionamiento de Trigo
+# 🌾 SICAT — Sistema de Control de Acondicionamiento de Trigo
 
 Sistema web industrial para control y monitoreo en tiempo real del acondicionamiento de trigo.
 
