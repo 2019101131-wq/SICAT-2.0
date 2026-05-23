@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SCAT · Control de Acondicionamiento de Trigo</title>
+  <link rel="stylesheet" href="style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&family=Exo+2:wght@300;400;600;700&display=swap" rel="stylesheet" />
+  <!-- SheetJS para exportación Excel -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     SIDEBAR
+═══════════════════════════════════════════════════════════════ -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <div class="logo-block">
+      <img src="img/molitalia.png" alt="Logo" width="80" height="30">
+      <!--<div class="logo-icon">
+        <svg viewBox="0 0 40 40" fill="none">
+          <circle cx="20" cy="20" r="18" stroke="var(--accent)" stroke-width="2"/>
+          <path d="M12 28 L20 10 L28 28" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/>
+          <path d="M14.5 23h11" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="20" cy="10" r="2" fill="var(--accent)"/>
+        </svg>
+      </div>-->
+      <div class="logo-text">
+        <span class="logo-main">S.C.A.T</span>
+        <span class="logo-sub">v2.4 HMI CONTROL</span>
+      </div>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <button class="nav-item active" data-section="dashboard" onclick="showSection('dashboard')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+      <span>Dashboard</span>
+    </button>
+    <button class="nav-item" data-section="registro" onclick="showSection('registro')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+      <span>Nuevo Registro</span>
+    </button>
+    <button class="nav-item" data-section="tabla" onclick="showSection('tabla')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+      <span>Registros</span>
+    </button>
+    <button class="nav-item" data-section="config" onclick="showSection('config')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 0-14.14 0M4.93 19.07a10 10 0 0 0 14.14 0"/><circle cx="12" cy="12" r="10"/></svg>
+      <span>Configuración</span>
+    </button>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="db-status">
+      <span class="status-dot" id="dbStatusDot"></span>
+      <span id="dbStatusText">Conectando...</span>
+    </div>
+    <div class="sync-time">Sync: <span id="lastSync">--:--</span></div>
+  </div>
+</aside>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     MAIN CONTENT
+═══════════════════════════════════════════════════════════════ -->
+<main class="main-content">
+
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <button class="menu-toggle" onclick="toggleSidebar()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+    </button>
+    <div class="topbar-title">
+      <span id="sectionTitle">DASHBOARD PRINCIPAL</span>
+      <span class="topbar-breadcrumb">Control de Acondicionamiento · Trigo</span>
+    </div>
+    <div class="topbar-right">
+      <div class="live-clock" id="liveClock">--:--:--</div>
+      <div class="live-date" id="liveDate">--/--/----</div>
+    </div>
+  </header>
+
+  <!-- ─── SECCIÓN: DASHBOARD ─── -->
+  <section class="section active" id="section-dashboard">
+
+    <!-- KPI ROW -->
+    <div class="kpi-grid">
+      <div class="kpi-card kpi-total">
+        <div class="kpi-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+        </div>
+        <div class="kpi-data">
+          <span class="kpi-value" id="kpiTotal">0</span>
+          <span class="kpi-label">Total Registros</span>
+        </div>
+      </div>
+      <div class="kpi-card kpi-process">
+        <div class="kpi-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        </div>
+        <div class="kpi-data">
+          <span class="kpi-value" id="kpiProcess">0</span>
+          <span class="kpi-label">En Proceso</span>
+        </div>
+      </div>
+      <div class="kpi-card kpi-ready">
+        <div class="kpi-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <div class="kpi-data">
+          <span class="kpi-value" id="kpiReady">0</span>
+          <span class="kpi-label">Listos Molienda</span>
+        </div>
+      </div>
+      <div class="kpi-card kpi-expired">
+        <div class="kpi-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        </div>
+        <div class="kpi-data">
+          <span class="kpi-value" id="kpiExpired">0</span>
+          <span class="kpi-label">Vencidos</span>
+        </div>
+      </div>
+      <div class="kpi-card kpi-stock">
+        <div class="kpi-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
+        </div>
+        <div class="kpi-data">
+          <span class="kpi-value" id="kpiStock">0 kg</span>
+          <span class="kpi-label">Stock Total Actual</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ALERT BANNER -->
+    <div class="alert-banner" id="alertBanner" style="display:none"></div>
+
+    <!-- PROCESS TABLE DASHBOARD -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">MONITOREO EN TIEMPO REAL</span>
+        <div class="panel-actions">
+          <button class="btn btn-sm btn-ghost" onclick="loadData()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            Actualizar
+          </button>
+        </div>
+      </div>
+      <div class="panel-body table-wrap">
+        <table class="data-table" id="dashboardTable">
+          <thead>
+            <tr>
+              <th>Código</th>
+              <th>Tipo</th>
+              <th>Operador</th>
+              <th>Inicio</th>
+              <th>Hrs Acond.</th>
+              <th>Restante</th>
+              <th>Progreso</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody id="dashboardBody">
+            <tr><td colspan="8" class="empty-state">Sin registros. Cargando datos...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ─── SECCIÓN: NUEVO REGISTRO ─── -->
+  <section class="section" id="section-registro">
+    <div class="form-container">
+      <div class="form-header">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" width="22" height="22"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        <span id="formTitle">NUEVO REGISTRO DE ACONDICIONAMIENTO</span>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Fecha <span class="req">*</span></label>
+          <input type="date" id="fFecha" class="form-input" />
+        </div>
+        <div class="form-group">
+          <label>Código de Trigo <span class="req">*</span></label>
+          <input type="text" id="fCodigo" class="form-input" placeholder="Ej: TRG-2024-001" />
+        </div>
+        <div class="form-group">
+          <label>Tipo de Trigo <span class="req">*</span></label>
+          <select id="fTipo" class="form-input">
+            <option value="">-- Seleccionar --</option>
+            <option value="">— Seleccionar —</option>
+                <option>Trigo AD Canad G°2</option>
+                <option>Trigo Soft RW</option>
+                <option>Trigo Pan Argentino</option>
+                <option>Trigo Pan CWRS</option>
+                <option>Trigo Canada CPSR</option>
+                <option>TRIGO HRW 11.0%</option>
+                <option>TRIGO HRW 12.0%</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Cantidad Inicial (kg) <span class="req">*</span></label>
+          <input type="number" id="fCantidad" class="form-input" placeholder="0.00" min="0" step="0.01" />
+        </div>
+        <div class="form-group">
+          <label>Turno <span class="req">*</span></label>
+          <select id="fTurno" class="form-input">
+            <option value="">-- Seleccionar --</option>
+            <option>Mañana (06:00–14:00)</option>
+            <option>Tarde (14:00–22:00)</option>
+            <option>Noche (22:00–06:00)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Hora Inicio <span class="req">*</span></label>
+          <input type="datetime-local" id="fHoraInicio" class="form-input" />
+        </div>
+        <div class="form-group">
+          <label>Hora Fin (opcional)</label>
+          <input type="datetime-local" id="fHoraFin" class="form-input" />
+        </div>
+        <div class="form-group">
+          <label>Operador <span class="req">*</span></label>
+          <input type="text" id="fOperador" class="form-input" placeholder="Nombre completo" />
+        </div>
+        <div class="form-group">
+          <label>Consumo (kg)</label>
+          <input type="number" id="fConsumo" class="form-input" placeholder="0.00" min="0" step="0.01" />
+        </div>
+        <div class="form-group">
+          <label>Observaciones</label>
+          <input type="text" id="fObs" class="form-input" placeholder="Notas opcionales..." />
+        </div>
+      </div>
+
+      <!-- CALCS PREVIEW -->
+      <div class="calc-preview" id="calcPreview">
+        <div class="calc-item">
+          <span class="calc-label">Horas Acondicionadas</span>
+          <span class="calc-value" id="calcHoras">--</span>
+        </div>
+        <div class="calc-item">
+          <span class="calc-label">Tiempo Restante 24h</span>
+          <span class="calc-value" id="calcRestante">--</span>
+        </div>
+        <div class="calc-item">
+          <span class="calc-label">Stock Actual</span>
+          <span class="calc-value" id="calcStock">--</span>
+        </div>
+        <div class="calc-item">
+          <span class="calc-label">Diferencia</span>
+          <span class="calc-value" id="calcDif">--</span>
+        </div>
+        <div class="calc-item">
+          <span class="calc-label">Estado Estimado</span>
+          <span class="calc-value" id="calcEstado">--</span>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button class="btn btn-secondary" onclick="resetForm()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          Limpiar
+        </button>
+        <button class="btn btn-primary" id="submitBtn" onclick="saveRecord()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+          <span id="submitBtnText">Guardar Registro</span>
+        </button>
+      </div>
+      <input type="hidden" id="editingId" value="" />
+    </div>
+  </section>
+
+  <!-- ─── SECCIÓN: TABLA DE REGISTROS ─── -->
+  <section class="section" id="section-tabla">
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">HISTORIAL DE REGISTROS</span>
+        <div class="panel-actions">
+          <button class="btn btn-sm btn-success" onclick="exportExcel()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Excel
+          </button>
+          <button class="btn btn-sm btn-danger" onclick="clearAll()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+            Limpiar Registros
+          </button>
+        </div>
+      </div>
+
+      <!-- FILTROS -->
+      <div class="filters-bar">
+        <div class="filter-group">
+          <label>Fecha Desde</label>
+          <input type="date" id="filtFechaDesde" class="filter-input" onchange="applyFilters()" />
+        </div>
+        <div class="filter-group">
+          <label>Fecha Hasta</label>
+          <input type="date" id="filtFechaHasta" class="filter-input" onchange="applyFilters()" />
+        </div>
+        <div class="filter-group">
+          <label>Código Trigo</label>
+          <input type="text" id="filtCodigo" class="filter-input" placeholder="Buscar..." oninput="applyFilters()" />
+        </div>
+        <div class="filter-group">
+          <label>Turno</label>
+          <select id="filtTurno" class="filter-input" onchange="applyFilters()">
+            <option value="">Todos</option>
+            <option>Mañana (06:00–14:00)</option>
+            <option>Tarde (14:00–22:00)</option>
+            <option>Noche (22:00–06:00)</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>Estado</label>
+          <select id="filtEstado" class="filter-input" onchange="applyFilters()">
+            <option value="">Todos</option>
+            <option>Pendiente</option>
+            <option>En acondicionamiento</option>
+            <option>Acondicionado +24h</option>
+            <option>Listo para molienda</option>
+            <option>Vencido</option>
+          </select>
+        </div>
+        <button class="btn btn-sm btn-ghost" onclick="clearFilters()">Limpiar filtros</button>
+      </div>
+
+      <div class="panel-body table-wrap">
+        <table class="data-table full-table" id="mainTable">
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Código</th>
+              <th>Tipo</th>
+              <th>Cant. Inicial</th>
+              <th>Turno</th>
+              <th>Inicio</th>
+              <th>Fin</th>
+              <th>Operador</th>
+              <th>Hrs Acond.</th>
+              <th>Restante</th>
+              <th>Consumo</th>
+              <th>Stock</th>
+              <th>Diferencia</th>
+              <th>Estado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="mainTableBody">
+            <tr><td colspan="15" class="empty-state">Cargando registros...</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="table-footer">
+        <span id="recordCount">0 registros</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── SECCIÓN: CONFIGURACIÓN ─── -->
+  <section class="section" id="section-config">
+    <div class="config-container">
+      <div class="config-panel">
+        <h3 class="config-title">BASE DE DATOS — JSONBIN.IO</h3>
+        <p class="config-desc">
+          Configure su clave API y Bin ID de JSONBin.io para almacenamiento persistente.
+          <strong>Los datos se guardan en la nube y son accesibles desde cualquier equipo.</strong>
+        </p>
+        <div class="config-steps">
+          <div class="step">
+            <span class="step-num">1</span>
+            <span>Regístrese gratis en <a href="https://jsonbin.io" target="_blank">jsonbin.io</a></span>
+          </div>
+          <div class="step">
+            <span class="step-num">2</span>
+            <span>Vaya a "API Keys" → copie su <strong>X-Master-Key</strong> o <strong>X-Access-Key</strong></span>
+          </div>
+          <div class="step">
+            <span class="step-num">3</span>
+            <span>Pegue la clave abajo y haga clic en "Crear / Conectar Bin"</span>
+          </div>
+          <div class="step">
+            <span class="step-num">4</span>
+            <span>El sistema creará automáticamente el Bin y se conectará</span>
+          </div>
+        </div>
+
+        <div class="config-form">
+          <div class="form-group">
+            <label>X-Master-Key de JSONBin.io <span class="req">*</span></label>
+            <input type="password" id="cfgApiKey" class="form-input" placeholder="$2a$10$..." />
+          </div>
+          <div class="form-group">
+            <label>Bin ID (se completa automáticamente)</label>
+            <input type="text" id="cfgBinId" class="form-input" placeholder="Se genera al crear el Bin..." />
+          </div>
+          <div class="config-actions">
+            <button class="btn btn-primary" onclick="saveConfig()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/></svg>
+              Guardar y Conectar
+            </button>
+            <button class="btn btn-secondary" onclick="testConnection()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+              Probar Conexión
+            </button>
+          </div>
+        </div>
+
+        <div class="config-status" id="configStatus"></div>
+      </div>
+
+      <div class="config-panel info-panel">
+        <h3 class="config-title">INFORMACIÓN DEL SISTEMA</h3>
+        <div class="info-grid">
+          <div class="info-item"><span>Versión</span><strong>2.4.0</strong></div>
+          <div class="info-item"><span>Motor DB</span><strong>JSONBin.io REST API</strong></div>
+          <div class="info-item"><span>Protocolo</span><strong>HTTPS / JSON</strong></div>
+          <div class="info-item"><span>Auto-sync</span><strong>Cada 60 seg.</strong></div>
+          <div class="info-item"><span>Capacidad</span><strong>Sin límite práctico</strong></div>
+          <div class="info-item"><span>Multi-usuario</span><strong>Sí — Tiempo real</strong></div>
+          <div class="info-item"><span>Total registros</span><strong id="infoTotal">--</strong></div>
+          <div class="info-item"><span>Último sync</span><strong id="infoSync">--</strong></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- MODAL CONFIRMACIÓN -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="2" width="32" height="32"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    </div>
+    <h3 class="modal-title" id="modalTitle">Confirmar acción</h3>
+    <p class="modal-msg" id="modalMsg">¿Está seguro?</p>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-danger" id="modalConfirmBtn">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST NOTIFICATIONS -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
